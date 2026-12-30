@@ -36,6 +36,8 @@ class Marshaller
      */
     public const int COMPRESSION_LEVEL = 1;
 
+    public const int MAX_DECOMPRESSED_BYTES = 16_777_216;
+
     public const array ZLIB_HEADERS = [
         "\x78\x01",
         "\x78\x5E",
@@ -117,11 +119,20 @@ class Marshaller
      * @param Encoding|null $encoding The kind of encoding used to serialize the value,
      * if known. Otherwise, we'll check to see if the string looks like it is base64
      * encoded (with any of the four base64 variants) and try to decode it accordingly.
+     * @param array<class-string>|bool $allowed_classes Classes allowed to be instantiated
+     * during deserialization, or false to disallow object instantiation. Because igbinary
+     * does not support class allowlisting, igbinary payloads are rejected unless true.
      */
     public static function deserialize(
         string $value,
         Encoding|null $encoding = null,
+        array|bool $allowed_classes = false,
+        int $max_decompressed_bytes = self::MAX_DECOMPRESSED_BYTES,
     ): mixed {
+        if ($max_decompressed_bytes < 1) {
+            throw new SerializationFailure('max_decompressed_bytes must be a positive integer');
+        }
+
         // Performance shortcut for common values that we always serialize in the PHP format
         // note that we can't use ?? because null is a valid value in the map
         if (\strlen($value) < 13 && \array_key_exists($value, self::SERIALIZED_VALUE_MAP)) {
@@ -129,17 +140,22 @@ class Marshaller
         }
 
         $value = self::decode($encoding, $value);
-        $value = self::decompress($value);
+        $value = self::decompress($value, $max_decompressed_bytes);
 
         // we can safely use ?: here to check for failures when deserializing because we
         // account for all falsey values by first checking the value map. This includes
         // PHP's serialized null value which lacks the ":" character at the 2nd position
         return match (true) {
             \strlen($value) <= 13 && \array_key_exists($value, self::SERIALIZED_VALUE_MAP) => self::SERIALIZED_VALUE_MAP[$value],
-            \str_starts_with($value, self::IGBINARY_HEADER) => \igbinary_unserialize($value) ?: throw new SerializationFailure(
-                'igbinary serializer: invalid string',
-            ),
-            $value[1] === ':' => \unserialize($value, ['allowed_classes' => true]) ?: throw new SerializationFailure(
+            \str_starts_with($value, self::IGBINARY_HEADER) => match ($allowed_classes) {
+                true => @\igbinary_unserialize($value) ?: throw new SerializationFailure(
+                    'igbinary serializer: invalid string',
+                ),
+                default => throw new SerializationFailure(
+                    'igbinary serializer does not support class allowlisting; pass allowed_classes: true to opt in',
+                ),
+            },
+            \strlen($value) >= 2 && $value[1] === ':' => @\unserialize($value, ['allowed_classes' => $allowed_classes]) ?: throw new SerializationFailure(
                 'php serializer: invalid string',
             ),
             default => throw new SerializationFailure('unsupported serialization format'),
@@ -175,10 +191,12 @@ class Marshaller
         }
     }
 
-    private static function decompress(string $value): string
-    {
+    private static function decompress(
+        string $value,
+        int $max_decompressed_bytes = self::MAX_DECOMPRESSED_BYTES,
+    ): string {
         if (\in_array(\substr($value, 0, 2), self::ZLIB_HEADERS, true)) {
-            $value = @\gzuncompress($value);
+            $value = @\gzuncompress($value, $max_decompressed_bytes);
             if ($value === false) {
                 throw new SerializationFailure('invalid zlib string');
             }

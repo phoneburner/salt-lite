@@ -16,6 +16,12 @@ use PhoneBurner\SaltLite\String\BinaryString\PackFormat;
 
 final readonly class KeyDerivation
 {
+    public const string SHARED_KEY_DOMAIN_PREFIX = 'salt-lite:shared:';
+
+    public const string ENCRYPTION_KEY_DOMAIN_PREFIX = 'salt-lite:x25519-encryption:';
+
+    public const string SIGNATURE_KEY_DOMAIN_PREFIX = 'salt-lite:ed25519-signature:';
+
     /**
      * Use a key or string as the seed for generating a new SharedKey.
      *
@@ -27,7 +33,9 @@ final readonly class KeyDerivation
      */
     public static function shared(BinaryString|string $key, string $info = ''): SharedKey
     {
-        return new SharedKey(self::hkdf($key, SharedKey::LENGTH, $info));
+        return new SharedKey(
+            self::hkdf($key, SharedKey::LENGTH, self::SHARED_KEY_DOMAIN_PREFIX . $info),
+        );
     }
 
     /**
@@ -44,7 +52,9 @@ final readonly class KeyDerivation
     public static function encryption(BinaryString|string $key, string $hkdf_info = ''): EncryptionKeyPair
     {
         return EncryptionKeyPair::fromSeed(
-            new EncryptionKeyPairSeed(self::hkdf($key, EncryptionKeyPairSeed::LENGTH, $hkdf_info)),
+            new EncryptionKeyPairSeed(
+                self::hkdf($key, EncryptionKeyPairSeed::LENGTH, self::ENCRYPTION_KEY_DOMAIN_PREFIX . $hkdf_info),
+            ),
         );
     }
 
@@ -62,7 +72,9 @@ final readonly class KeyDerivation
     public static function signature(BinaryString|string $key, string $hkdf_info = ''): SignatureKeyPair
     {
         return SignatureKeyPair::fromSeed(
-            new SignatureKeyPairSeed(self::hkdf($key, SignatureKeyPairSeed::LENGTH, $hkdf_info)),
+            new SignatureKeyPairSeed(
+                self::hkdf($key, SignatureKeyPairSeed::LENGTH, self::SIGNATURE_KEY_DOMAIN_PREFIX . $hkdf_info),
+            ),
         );
     }
 

@@ -28,6 +28,10 @@ final class HtmlResponseTransformerStrategy implements HttpExceptionResponseTran
 
     private function render(HttpExceptionResponse $exception, LogTrace $log_trace): string
     {
+        $title = \htmlspecialchars($exception->getStatusTitle(), \ENT_QUOTES | \ENT_SUBSTITUTE | \ENT_HTML5, 'UTF-8');
+        $detail = \htmlspecialchars($exception->getStatusDetail(), \ENT_QUOTES | \ENT_SUBSTITUTE | \ENT_HTML5, 'UTF-8');
+        $trace = \htmlspecialchars((string)$log_trace, \ENT_QUOTES | \ENT_SUBSTITUTE | \ENT_HTML5, 'UTF-8');
+
         return <<<HTML
             <!doctype html>
             <html lang="en">
@@ -38,7 +42,7 @@ final class HtmlResponseTransformerStrategy implements HttpExceptionResponseTran
                 <link rel="preconnect" href="https://fonts.googleapis.com">
                 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
                 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;1,300&display=swap" rel="stylesheet">
-                <title>{$exception->getStatusTitle()}</title>
+                <title>{$title}</title>
                 <style>
                     html,
                     body,
@@ -161,10 +165,10 @@ final class HtmlResponseTransformerStrategy implements HttpExceptionResponseTran
                     </div>
                     <div class="col-12 col-sm-12 col-md-7">
                         <div class="p-md-2 p-lg-5">
-                            <h1 class="mb-3">{$exception->getStatusTitle()}</h1>
-                            <p class="mb-4">{$exception->getStatusDetail()}</p>
+                            <h1 class="mb-3">{$title}</h1>
+                            <p class="mb-4">{$detail}</p>
                             <div class="mt-5 font-weight-light text-muted small">
-                                <span>Reference: {$log_trace}</span>
+                                <span>Reference: {$trace}</span>
                             </div>
                         </div>
                     </div>

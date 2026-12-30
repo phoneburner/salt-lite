@@ -53,17 +53,47 @@ final class CookieTest extends TestCase
     #[Test]
     public function withValueReturnsNewInstanceWithUpdatedValue(): void
     {
-        $cookie = new Cookie('test', 'original');
+        $cookie = new Cookie(
+            name: 'test',
+            value: 'original',
+            ttl: new Ttl(3600),
+            path: '/app',
+            domain: 'example.com',
+            secure: true,
+            http_only: true,
+            same_site: SameSite::Strict,
+            partitioned: true,
+            raw: true,
+            encrypt: true,
+        );
         $updated_cookie = $cookie->withValue('new_value');
 
         self::assertSame('original', $cookie->value());
         self::assertSame('new_value', $updated_cookie->value());
         self::assertSame($cookie->name, $updated_cookie->name);
+        self::assertSame($cookie->ttl, $updated_cookie->ttl);
         self::assertSame($cookie->path, $updated_cookie->path);
         self::assertSame($cookie->domain, $updated_cookie->domain);
         self::assertSame($cookie->secure, $updated_cookie->secure);
         self::assertSame($cookie->http_only, $updated_cookie->http_only);
         self::assertSame($cookie->same_site, $updated_cookie->same_site);
+        self::assertSame($cookie->partitioned, $updated_cookie->partitioned);
+        self::assertSame($cookie->raw, $updated_cookie->raw);
+        self::assertTrue($updated_cookie->encrypt);
+    }
+
+    #[Test]
+    public function withEncryptReturnsNewInstanceWithUpdatedEncryptFlag(): void
+    {
+        $cookie = new Cookie('test', 'value', encrypt: true);
+        $unencrypted = $cookie->withEncrypt(false);
+        $reencrypted = $unencrypted->withEncrypt(true);
+
+        self::assertTrue($cookie->encrypt);
+        self::assertFalse($unencrypted->encrypt);
+        self::assertTrue($reencrypted->encrypt);
+        self::assertSame($cookie->name, $unencrypted->name);
+        self::assertSame($cookie->value(), $unencrypted->value());
     }
 
     #[Test]

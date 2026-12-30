@@ -54,4 +54,29 @@ final class HtmlResponseTransformerStrategyTest extends TestCase
         self::assertStringContainsString('d1dd4364-d933-4cb3-b158-6340ccd35d47', $body);
         self::assertStringContainsString('404', $body);
     }
+
+    #[Test]
+    public function transformHtmlEscapesTitleAndDetailToPreventXss(): void
+    {
+        $exception = $this->createMock(HttpExceptionResponse::class);
+        $exception->method('getStatusCode')->willReturn(HttpStatus::BAD_REQUEST);
+        $exception->method('getStatusTitle')->willReturn('<script>alert("title")</script>');
+        $exception->method('getStatusDetail')->willReturn('<img src=x onerror=\'alert(1)\'> & "quotes"');
+        $exception->method('getHeaders')->willReturn([]);
+        $exception->method('getAdditional')->willReturn([]);
+
+        $request = $this->createMock(ServerRequestInterface::class);
+
+        $response = $this->strategy->transform($exception, $request, $this->log_trace);
+        $body = (string)$response->getBody();
+
+        self::assertStringNotContainsString('<script>alert("title")</script>', $body);
+        self::assertStringNotContainsString('<img src=x onerror=\'alert(1)\'>', $body);
+        self::assertStringContainsString('<title>&lt;script&gt;alert(&quot;title&quot;)&lt;/script&gt;</title>', $body);
+        self::assertStringContainsString('<h1 class="mb-3">&lt;script&gt;alert(&quot;title&quot;)&lt;/script&gt;</h1>', $body);
+        self::assertStringContainsString(
+            '<p class="mb-4">&lt;img src=x onerror=&apos;alert(1)&apos;&gt; &amp; &quot;quotes&quot;</p>',
+            $body,
+        );
+    }
 }

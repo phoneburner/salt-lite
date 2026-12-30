@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace PhoneBurner\SaltLite\Tests\Cryptography\KeyManagement;
 
 use PhoneBurner\SaltLite\Cryptography\Asymmetric\EncryptionKeyPair;
+use PhoneBurner\SaltLite\Cryptography\Asymmetric\EncryptionKeyPairSeed;
 use PhoneBurner\SaltLite\Cryptography\Asymmetric\SignatureKeyPair;
+use PhoneBurner\SaltLite\Cryptography\Asymmetric\SignatureKeyPairSeed;
 use PhoneBurner\SaltLite\Cryptography\KeyManagement\KeyChain;
 use PhoneBurner\SaltLite\Cryptography\Symmetric\SharedKey;
 use PHPUnit\Framework\Attributes\Test;
@@ -105,5 +107,26 @@ final class KeyChainTest extends TestCase
         self::assertNotSame($shared_key1, $shared_key2);
         self::assertNotSame($encryption_key_pair1, $encryption_key_pair2);
         self::assertNotSame($signature_key_pair1, $signature_key_pair2);
+    }
+
+    #[Test]
+    public function derivedKeysHaveDistinctSeedsAcrossDomains(): void
+    {
+        $shared_empty_context = $this->key_chain->shared('');
+        $encryption_key_pair = $this->key_chain->encryption();
+        $signature_key_pair = $this->key_chain->signature();
+
+        $signature_seed = \substr($signature_key_pair->secret->bytes(), 0, SignatureKeyPairSeed::LENGTH);
+
+        self::assertNotSame($this->app_key->bytes(), $shared_empty_context->bytes());
+        self::assertNotSame($shared_empty_context->bytes(), $signature_seed);
+        self::assertNotSame(
+            EncryptionKeyPair::fromSeed(new EncryptionKeyPairSeed($signature_seed))->bytes(),
+            $encryption_key_pair->bytes(),
+        );
+        self::assertNotSame(
+            EncryptionKeyPair::fromSeed(new EncryptionKeyPairSeed($shared_empty_context->bytes()))->bytes(),
+            $encryption_key_pair->bytes(),
+        );
     }
 }

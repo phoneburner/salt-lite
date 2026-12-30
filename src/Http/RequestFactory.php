@@ -19,10 +19,24 @@ use Psr\Http\Message\UriInterface;
 
 class RequestFactory implements RequestFactoryInterface, ServerRequestFactoryInterface
 {
-    public function fromGlobals(): ServerRequestInterface
+    /**
+     * @param array<string> $trusted_proxies Trusted proxy IP addresses or CIDR ranges (IPv4 or IPv6)
+     */
+    public function __construct(
+        private readonly array $trusted_proxies = [],
+    ) {
+    }
+
+    /**
+     * @param array<string>|null $trusted_proxies Optional override of trusted proxy IP addresses or CIDR ranges
+     */
+    public function fromGlobals(array|null $trusted_proxies = null): ServerRequestInterface
     {
         return ServerRequestFactory::fromGlobals()
-            ->withAttribute(IpAddress::class, IpAddress::marshall($_SERVER));
+            ->withAttribute(
+                IpAddress::class,
+                IpAddress::marshall($_SERVER, $trusted_proxies ?? $this->trusted_proxies),
+            );
     }
 
     /**
