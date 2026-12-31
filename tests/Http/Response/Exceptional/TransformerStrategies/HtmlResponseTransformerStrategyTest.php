@@ -71,7 +71,7 @@ final class HtmlResponseTransformerStrategyTest extends TestCase
         $body = (string)$response->getBody();
 
         self::assertStringNotContainsString('<script>alert("title")</script>', $body);
-        self::assertStringNotContainsString('<img src=x onerror=\'alert(1)\'>', $body);
+        self::assertStringNotContainsString("<img src=x onerror='alert(1)'>", $body);
         self::assertStringContainsString('<title>&lt;script&gt;alert(&quot;title&quot;)&lt;/script&gt;</title>', $body);
         self::assertStringContainsString('<h1 class="mb-3">&lt;script&gt;alert(&quot;title&quot;)&lt;/script&gt;</h1>', $body);
         self::assertStringContainsString(
