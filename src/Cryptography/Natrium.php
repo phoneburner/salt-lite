@@ -288,14 +288,15 @@ readonly class Natrium
             return false;
         }
 
-        if ($valid_issuers && ! \in_array($decoded_token->payload->iss, $valid_issuers, true)) {
+        if ($valid_issuers !== null && ! \in_array($decoded_token->payload->iss, $valid_issuers, true)) {
             return false;
         }
 
-        if ($valid_subjects && ! \in_array($decoded_token->payload->sub, $valid_subjects, true)) {
+        if ($valid_subjects !== null && ! \in_array($decoded_token->payload->sub, $valid_subjects, true)) {
             return false;
         }
-        return ! ($valid_audiences && ! \in_array($decoded_token->payload->aud, $valid_audiences, true));
+
+        return ! ($valid_audiences !== null && ! \in_array($decoded_token->payload->aud, $valid_audiences, true));
     }
 
     /**

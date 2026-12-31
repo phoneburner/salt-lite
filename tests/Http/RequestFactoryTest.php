@@ -174,4 +174,30 @@ final class RequestFactoryTest extends TestCase
             $_SERVER = $original_server;
         }
     }
+
+    #[Test]
+    public function fromGlobalsIgnoresSpoofedForwardedForByDefaultAndRespectsTrustedProxies(): void
+    {
+        $original_server = $_SERVER;
+
+        try {
+            $_SERVER['REMOTE_ADDR'] = '10.0.0.2';
+            $_SERVER['HTTP_X_FORWARDED_FOR'] = '1.2.3.4, 203.0.113.50, 10.0.0.1';
+
+            // Default factory does not trust any proxies
+            $default_request = $this->factory->fromGlobals();
+            $default_ip = $default_request->getAttribute(IpAddress::class);
+            self::assertInstanceOf(IpAddress::class, $default_ip);
+            self::assertSame('10.0.0.2', (string)$default_ip);
+
+            // Factory configured with trusted proxy CIDR resolves right-most untrusted hop
+            $trusted_factory = new RequestFactory(['10.0.0.0/8']);
+            $trusted_request = $trusted_factory->fromGlobals();
+            $trusted_ip = $trusted_request->getAttribute(IpAddress::class);
+            self::assertInstanceOf(IpAddress::class, $trusted_ip);
+            self::assertSame('203.0.113.50', (string)$trusted_ip);
+        } finally {
+            $_SERVER = $original_server;
+        }
+    }
 }

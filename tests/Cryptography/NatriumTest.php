@@ -186,4 +186,41 @@ final class NatriumTest extends TestCase
         self::assertSame('app.salt-lite.example.com', $claims->payload->aud);
         self::assertTrue($natrium->validatePaseto($claims));
     }
+
+    #[Test]
+    public function validatePasetoFailsClosedOnEmptyAllowlists(): void
+    {
+        $shared_key = SharedKey::import(self::KNOWN_KEY);
+        $natrium = new Natrium(new KeyChain($shared_key));
+
+        $paseto = $natrium->signPaseto(
+            'Foo Bar',
+            'auth.salt-lite.example.com',
+            'app.salt-lite.example.com',
+        );
+
+        $claims = $natrium->verifyPaseto($paseto);
+        self::assertNotNull($claims);
+
+        // Null allowlists skip validation for that claim
+        self::assertTrue($natrium->validatePaseto($claims, null, null, null));
+
+        // Matching allowlists pass
+        self::assertTrue($natrium->validatePaseto(
+            $claims,
+            valid_issuers: ['auth.salt-lite.example.com'],
+            valid_subjects: ['Foo Bar'],
+            valid_audiences: ['app.salt-lite.example.com'],
+        ));
+
+        // Empty allowlists must fail closed
+        self::assertFalse($natrium->validatePaseto($claims, valid_issuers: []));
+        self::assertFalse($natrium->validatePaseto($claims, valid_subjects: []));
+        self::assertFalse($natrium->validatePaseto($claims, valid_audiences: []));
+
+        // Non-matching allowlists fail
+        self::assertFalse($natrium->validatePaseto($claims, valid_issuers: ['other.example.com']));
+        self::assertFalse($natrium->validatePaseto($claims, valid_subjects: ['Other User']));
+        self::assertFalse($natrium->validatePaseto($claims, valid_audiences: ['other.example.com']));
+    }
 }

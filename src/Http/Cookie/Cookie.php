@@ -54,7 +54,36 @@ readonly class Cookie
 
     public function withValue(\Stringable|string $value): self
     {
-        return new self($this->name, $value, $this->ttl, $this->path, $this->domain, $this->secure, $this->http_only, $this->same_site, $this->partitioned, $this->raw);
+        return new self(
+            $this->name,
+            $value,
+            $this->ttl,
+            $this->path,
+            $this->domain,
+            $this->secure,
+            $this->http_only,
+            $this->same_site,
+            $this->partitioned,
+            $this->raw,
+            $this->encrypt,
+        );
+    }
+
+    public function withEncrypt(bool $encrypt): self
+    {
+        return new self(
+            $this->name,
+            $this->value,
+            $this->ttl,
+            $this->path,
+            $this->domain,
+            $this->secure,
+            $this->http_only,
+            $this->same_site,
+            $this->partitioned,
+            $this->raw,
+            $encrypt,
+        );
     }
 
     public function value(): string
