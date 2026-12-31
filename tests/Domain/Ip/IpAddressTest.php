@@ -34,8 +34,9 @@ final class IpAddressTest extends TestCase
 
     #[DataProvider('provideValidAddresses')]
     #[Test]
-    public function marshallReturnsNullWithoutRemoteAddrEvenWhenForwardedHeadersPresent(IpAddressTestStruct $address): void
-    {
+    public function marshallReturnsNullWithoutRemoteAddrEvenWhenForwardedHeadersPresent(
+        IpAddressTestStruct $address,
+    ): void {
         $data = [
             'HTTP_TRUE_CLIENT_IP' => $address->value,
             'HTTP_X_FORWARDED_FOR' => $address->value,

@@ -154,7 +154,8 @@ readonly class IpAddress implements \Stringable
             return true;
         }
 
-        $mask = (0xFF << (8 - $remaining_bits)) & 0xFF;
+        $shift = 8 - $remaining_bits;
+        $mask = 0xFF << $shift & 0xFF;
 
         return (\ord($address_bytes[$full_bytes]) & $mask) === (\ord($subnet_bytes[$full_bytes]) & $mask);
     }
